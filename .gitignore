@@ -1,0 +1,27 @@
+# Your own data: never commit any of this
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.building
+names.json
+config.json
+launcher.lock
+launcher-error.log
+
+# Discord data packages and share copies
+*.zip
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS and editor files
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

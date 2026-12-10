@@ -1,0 +1,95 @@
+"""Shared paths and small helpers used by both the ingest and the server."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+# DDV_DATA_DIR lets tests use another folder; normally everything lives in data/ next to the program.
+DATA_DIR = Path(os.environ["DDV_DATA_DIR"]) if os.environ.get("DDV_DATA_DIR") else ROOT / "data"
+DB_PATH = DATA_DIR / "discord.db"
+BUILD_PATH = DATA_DIR / "discord.db.building"
+CONFIG_PATH = DATA_DIR / "config.json"
+STATIC_DIR = ROOT / "static"
+
+DISCORD_EPOCH_MS = 1420070400000
+
+# Activity folders in a fixed order, with stable ids used in the database.
+ACTIVITY_SOURCES = [
+    (1, "analytics", "Analytics"),
+    (2, "modelling", "Modelling"),
+    (3, "reporting", "Reporting"),
+    (4, "tns", "Trust & Safety"),
+]
+
+
+def utf8_console() -> None:
+    """Make print() safe for emoji/server names on the Windows console."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
+def snowflake_ms(value) -> int | None:
+    try:
+        return (int(value) >> 22) + DISCORD_EPOCH_MS
+    except (TypeError, ValueError):
+        return None
+
+
+def load_config() -> dict:
+    try:
+        return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def save_config(cfg: dict) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+
+
+_fromiso = datetime.fromisoformat
+
+
+def parse_time_ms(value) -> int | None:
+    """Parse the many timestamp spellings found in Discord packages to UTC epoch ms.
+
+    Handles: '2021-01-02T03:04:05Z', '"2021-01-02T03:04:05.123Z"' (double-encoded),
+    '2021-01-02 03:04:05' (assumed UTC), '2020-05-01 12:34:56.789000+00:00',
+    '2021-01-02 03:04:06.789 UTC', 'null', numbers (epoch s or ms).
+    """
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        v = float(value)
+        return int(v if v > 1e11 else v * 1000)
+    if not isinstance(value, str):
+        return None
+    s = value.strip().strip('"').strip()
+    if not s or s == "null" or s == "None":
+        return None
+    if s.endswith(" UTC"):
+        s = s[:-4]
+    try:
+        d = _fromiso(s)
+    except ValueError:
+        # fromisoformat rejects some fraction widths on older Pythons; trim them.
+        try:
+            if "." in s:
+                head, _, tail = s.partition(".")
+                digits = "".join(ch for ch in tail if ch.isdigit())
+                rest = tail[len(digits):]
+                d = _fromiso(f"{head}.{(digits + '000000')[:6]}{rest}")
+            else:
+                return None
+        except ValueError:
+            return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return int(d.timestamp() * 1000)

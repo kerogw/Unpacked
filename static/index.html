@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Discord Data Viewer</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <nav id="rail" aria-label="Sections"></nav>
+    <aside id="side">
+      <div id="side-head"></div>
+      <div id="side-body"></div>
+      <div id="side-foot"></div>
+    </aside>
+    <main id="main">
+      <header id="main-head"><h1>Discord Data Viewer</h1></header>
+      <div id="content"><div class="page"><div class="loader"><span class="spinner"></span> Loading your data…</div></div></div>
+    </main>
+  </div>
+  <div id="veil"></div>
+  <section id="drawer" aria-label="Details">
+    <div class="d-head"><h2></h2><div class="d-tools"></div><button class="btn ghost" id="drawer-close" title="Close (Esc)">✕</button></div>
+    <div class="d-body"></div>
+  </section>
+  <noscript><div class="page">This app needs JavaScript (it runs only on your computer).</div></noscript>
+</body>
+</html>

@@ -1,0 +1,68 @@
+DISCORD DATA VIEWER
+===================
+
+See what is in the data package Discord sends you: all your messages
+(searchable), stats, a year-in-review, what Discord logged about your
+activity, and more. It runs only on your own computer. Nothing is uploaded.
+
+
+WHAT YOU NEED
+-------------
+- Windows 10 or 11.
+- Python 3.10 or newer (free). If you don't have it, start.bat offers to
+  install it for you. Or get it from https://www.python.org/downloads/ and
+  tick "Add python.exe to PATH" in the installer.
+- Your Discord data package (see below).
+
+
+HOW TO START
+------------
+1. Unzip this folder first (right-click the ZIP > Extract All).
+   It does not work from inside the ZIP.
+2. Double-click start.bat.
+   - The first start takes a few seconds longer while it sets itself up.
+   - If Windows shows a blue "Windows protected your PC" box, click
+     "More info" and then "Run anyway". It appears for any downloaded
+     script. Only do this if you got the program from someone you trust.
+3. A window opens. It looks for your package on your Desktop and in
+   Downloads. Click Import, wait a few minutes, and the viewer opens in
+   your web browser.
+
+Keep the small window open while you use the viewer. Closing it stops
+the viewer. Next time, just double-click start.bat and click Open viewer.
+
+
+HOW TO GET YOUR DISCORD DATA
+----------------------------
+1. In Discord, open User Settings (the gear next to your name).
+2. Go to Data & Privacy and click "Request all of my data"
+   (some versions call it "Request Data").
+3. If you can choose what to include, pick at least Messages.
+   Activity and Account give you more pages, but a bigger download.
+4. Discord e-mails you a download link, usually within a few days
+   (it can take up to 30). Download it before the link expires.
+5. Save package.zip on your Desktop or in Downloads. No need to unzip it.
+
+The "How do I get my data?" link in the window shows these steps too.
+
+
+YOUR PRIVACY
+------------
+- Your package is only read. It is never changed, moved or uploaded.
+- The imported copy lives in the "data" folder inside this program's
+  folder. "Delete imported data..." in the window removes it.
+- E-mail, phone, IP addresses and similar details are blurred on screen.
+  Click one to show it.
+- Want to pass the program on? Use "Make a copy to share..." in the
+  window. That copy contains the program only, never your data.
+  Do NOT just zip up this folder once you have imported something:
+  the "data" folder would contain all your messages.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+- "Python was not found": install Python (see above), then start again.
+- The window does not open: run start.bat with --console from a
+  command prompt instead, or ask whoever gave you the program.
+- The import stops with an error: click "Show details" in the window
+  to see why. Your earlier import, if any, is kept as it was.

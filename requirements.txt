@@ -1,0 +1,2 @@
+# Discord Data Viewer uses only the Python standard library (sqlite3, zipfile, http.server).
+# Nothing needs to be downloaded; this file exists so start.bat has something to install from.
