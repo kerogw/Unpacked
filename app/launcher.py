@@ -612,10 +612,12 @@ class Launcher:
         self.update_buttons()
 
     def _read_server(self, proc: subprocess.Popen):
+        seen = False
         for raw in iter(proc.stdout.readline, b""):
             line = raw.decode("utf-8", "replace").rstrip()
-            m = re.search(r"running at (http://\S+)", line)
-            if m:
+            m = None if seen else re.search(r"running at (http://127\.0\.0\.1:\d{1,5}/)", line)
+            if m:  # only the viewer's own start line, once
+                seen = True
                 self.q.put(("server_url", m.group(1)))
             elif line.strip() and "Ctrl+C" not in line:  # console hint; here the window stops it
                 self.q.put(("log", line))

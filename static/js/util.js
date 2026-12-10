@@ -3,6 +3,9 @@
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 
+/** True only for http(s) addresses. Anything else from the package is shown as text, never as a link. */
+export const webUrl = u => /^https?:\/\/[^\s]+$/i.test(String(u ?? ''));
+
 /** Hyperscript: h('div.card#id', {onclick, title, dataset:{...}}, children...) */
 export function h(tag, attrs, ...children) {
   let [name, ...rest] = tag.split(/(?=[.#])/);

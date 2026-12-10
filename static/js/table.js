@@ -1,6 +1,7 @@
 // Tables: client-side (sort / filter / paginate) and server-paged (keyset "load more").
-import { h, fmt, esc, secret, download, toCSV, slug, debounce, spinner } from './util.js';
+import { h, fmt, esc, secret, download, toCSV, slug, debounce, spinner, webUrl } from './util.js';
 import { info } from './help.js';
+import { mediaUrl } from './ui.js';
 
 export function renderCell(col, v, row) {
   if (col.render) return col.render(v, row);
@@ -10,14 +11,14 @@ export function renderCell(col, v, row) {
     case 'links': {
       const urls = Array.isArray(v) ? v : String(v || '').split(/\s+/).filter(Boolean);
       if (!urls.length) return '';
-      return h('div', urls.map(u => h('div', h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', title: 'Opens on Discord\'s CDN in your browser. A file deleted on Discord will not open.' }, fileName(u)))));
+      return h('div', urls.map(u => h('div', !webUrl(u) ? String(u) : h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', title: 'Opens on Discord\'s CDN in your browser. A file deleted on Discord will not open.' }, fileName(u)))));
     }
     case 'message': {
       const span = h('span');
       span.innerHTML = highlight(row.snippet || v || '');
       return span;
     }
-    case 'server': return h('span', row.icon ? h('img.cell-icon', { src: '/media/' + row.icon, alt: '' }) : null, v ?? '');
+    case 'server': return h('span', row.icon ? h('img.cell-icon', { src: mediaUrl(row.icon), alt: '' }) : null, v ?? '');
     default:
       if (v === true) return 'yes';
       if (v === false) return 'no';

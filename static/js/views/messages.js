@@ -1,5 +1,5 @@
 // Messages: conversation tree, chat-style reader, full-text search and statistics.
-import { h, fmt, api, apiUrl, apiPost, esc, debounce, spinner, errorBox, toast, store, wall } from '../util.js';
+import { h, fmt, api, apiUrl, apiPost, esc, debounce, spinner, errorBox, toast, store, wall, webUrl } from '../util.js';
 import {
   page, tiles, setHead, card, note, href, go, setParams, avatar, mediaUrl, asyncSlot, getTree, channelTitle,
   channelWhere, me, dateInputs, selectInput, resetButton, tabs, info,
@@ -165,7 +165,9 @@ export function renderMarkdown(text) {
 function attachmentEl(url, compact = false) {
   const name = fileName(url);
   const ext = (name.match(/\.(\w{1,5})$/) || [])[1] || 'file';
-  return h('a.att' + (compact ? '.compact' : ''), { href: url, target: '_blank', rel: 'noopener noreferrer', title: 'Opens on Discord\'s CDN in your browser. A file deleted on Discord will not open.' },
+  const cls = compact ? '.compact' : '';
+  if (!webUrl(url)) return h('span.att' + cls, { title: String(url) }, h('span.ext', ext), h('span.att-name', name));
+  return h('a.att' + cls, { href: url, target: '_blank', rel: 'noopener noreferrer', title: 'Opens on Discord\'s CDN in your browser. A file deleted on Discord will not open.' },
     h('span.ext', ext), h('span.att-name', name), compact ? null : h('small', 'Discord CDN'));
 }
 
