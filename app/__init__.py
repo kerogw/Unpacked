@@ -1,2 +1,2 @@
-"""Discord Data Viewer: offline explorer for a Discord data package."""
-__version__ = "1.1.0"
+"""Unpacked: an offline explorer for your Discord data package (unofficial, not affiliated with Discord)."""
+__version__ = "1.2.0"

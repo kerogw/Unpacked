@@ -1,89 +1,139 @@
-# Discord Data Viewer
+# Unpacked
 
-> **Just want to use it?** Click **Code → Download ZIP** above, unzip it, and open **`START HERE.txt`**.
-> It runs on Windows 10 or 11; that file explains the rest.
->
-> This is an unofficial tool. It is not made by or affiliated with Discord.
+**See your Discord data without giving it to anyone.** Unpacked opens the data package Discord sends you
+and shows your messages, a year in review and what Discord logged about you. It runs on your own computer:
+nothing is uploaded, there is no account, and it never asks for your Discord login.
 
-An offline app for exploring the data package Discord sends you when you request your data
-(*User Settings → Data & Privacy → Request all of my data*). It imports the ZIP once into a local
-SQLite database, then opens a Discord-style web app in your browser on `127.0.0.1`.
+> Unofficial. Unpacked is not made by or affiliated with Discord.
 
-- **100 % offline.** There are no CDNs, web fonts, analytics or telemetry. Every script and style is in `static/`,
-  and the app only talks to `127.0.0.1`. The page's Content-Security-Policy blocks any other connection.
-- **Read-only.** The original ZIP is never modified, moved or deleted. It is read directly and is not
-  extracted. Everything the app creates lives in this folder under `data/`.
-- **Standard library only.** It needs Python 3.10+ and nothing else, so there is nothing to `pip install`.
+![Year in review, with made-up demo data](docs/img/year-in-review.png)
 
-For a field-by-field description of every file in a data package, see **[SCHEMA.md](SCHEMA.md)**.
+## Download
+
+- **Windows 10 / 11**: download **`Unpacked-…-windows.zip`** from [Releases](../../releases/latest), unzip it,
+  and double-click **`start.bat`**. Python is included, so there is nothing else to install.
+- **Mac / Linux**: download **`Unpacked-…-source.zip`** from [Releases](../../releases/latest) (or *Code → Download ZIP*).
+  You need Python 3.10 or newer. Double-click `start.command` (Mac) or run `./start.sh` (Linux).
+
+A page opens in your browser. It finds your package on the Desktop or in Downloads and imports it.
+No package yet? Click **Try the demo** to look around with made-up data while you wait for Discord's e-mail.
+**[`START HERE.txt`](START%20HERE.txt)** is the short guide for friends.
+
+Only download Unpacked from this page. Each release lists SHA-256 checksums of its files.
+
+## Why Unpacked
+
+- **Discord's Checkpoint showed you nothing?** Discord only makes its yearly recap if
+  *Use data to personalize my Discord experience* was on. Your messages are in your data package either way,
+  so Unpacked's **Year in review** works for every year, whatever your settings were. It also tells you which
+  activity logs Discord left out and why, instead of showing a misleading 0.
+- **No website to trust.** Unpacked runs from files on your disk. You can read every line, and it works with the
+  internet unplugged. The page itself blocks every connection except to your own computer.
+- **Built for big packages.** It imports the package once into a local database (a few minutes for a
+  multi-GB package), and after that every page is instant: a full chat reader, full-text search,
+  stats, every activity log, and *What Discord knows*.
+- **Safe to share.** Year-in-review pictures leave out names of people and chats unless you tick the box.
+  The program can make a copy of itself for a friend that never contains your data.
+
+### How it compares
+
+There are other good tools for Discord data packages. This is how the approaches differ:
+
+| | Unpacked | Browser-based viewers | Server-based services |
+|---|---|---|---|
+| Where your data is processed | On your computer, by a program you downloaded | In your browser, by code the website serves on each visit | On the service's server (uploaded, usually encrypted) |
+| Works with the internet off | Yes | Depends on the site | No |
+| You need to trust | This code, which you can read | The site, every time you open it | The service and its servers |
+| Setup | Download and unzip | None | An app or account |
+| Large packages | Imported once into a database | Limited by browser memory | Handled by the server |
+
+## Check it yourself
+
+You don't have to take this page's word for any of it:
+
+1. **Unplug the internet** (or turn off Wi-Fi) after starting Unpacked. Everything keeps working.
+2. **Look at the rules the page runs under.** Every response carries the header
+   `Content-Security-Policy: default-src 'self'; connect-src 'self'; …`, so the page can only talk to your own computer.
+   You can see it in your browser's developer tools (F12 → Network).
+3. **No dependencies.** It uses only Python's standard library: [`requirements.txt`](requirements.txt) is empty on
+   purpose, and [`static/`](static/) contains no third-party code. The whole program is about 10,000 lines.
+4. **No login or token.** Search the code: nothing asks for, reads or stores a Discord token, and nothing
+   connects to Discord. The only link to Discord's servers is an attachment you click yourself.
+5. **The server only listens on `127.0.0.1`**, rejects requests from other websites, and opens your data read-only.
+   See [SECURITY.md](SECURITY.md).
+
+## FAQ
+
+**Can this get my account banned, or steal it?** Unpacked never asks for your password or token and never
+talks to Discord. It only reads the file Discord sent you.
+
+**Why did Discord's Checkpoint show me no recap?** It needs *Use data to personalize my Discord experience* to
+have been on during the year. When it's off, your package has no `Activity/modelling` folder, and Discord kept no
+data to build a recap from. Turning it on now only affects the future. Your messages are always in the package.
+
+**Why do some numbers say "not in your package"?** Turning off *Use data to improve Discord* or the
+personalisation setting makes Discord leave those logs out. Unpacked uses what's there (the Reporting and
+Trust & Safety logs Discord keeps anyway) and tells you what's missing.
+
+**Where is my data stored? How do I delete it?** In the `data` folder inside the Unpacked folder. *Setup & data →
+Delete imported data* removes it. Your package ZIP is never changed.
+
+**Can I post my year in review?** Yes: *Download share card* and *Story cards* make pictures on your computer.
+Names of people and chats are left out unless you tick the box; check your top words before you post.
+
+**Windows says "Windows protected your PC".** That appears for any downloaded script. Click *More info → Run anyway*,
+but only for a copy you downloaded from this page.
+
+**My package is in another language.** That works: translated folder names (like `Compte/` for `Account/`) are recognised.
+
+## Screenshots
+
+All screenshots show made-up demo data.
+
+| | |
+|---|---|
+| ![Overview](docs/img/overview.png) | ![Chat reader](docs/img/chat-reader.png) |
+| ![What Discord knows](docs/img/what-discord-knows.png) | ![Setup](docs/img/setup.png) |
 
 ---
 
 ## Running it
 
-1. Put your `package.zip` on the Desktop or in Downloads, or anywhere else and pick it with **Browse**.
-2. Double-click **`start.bat`**.
-
-A small window opens. It lists the packages it finds on the Desktop, in Downloads, in Documents (including
-OneDrive) and in the folder above this one, together with unzipped package folders. Pick one, click **Import**,
-and the viewer opens in your browser when the import is done. Next time, click **Open viewer**. Keep the window
-open while you use the viewer, because closing it stops the viewer. The window also has:
-
-- **How do I get my data?**: a short guide to requesting the package from Discord.
-- **Show details**: the import log, and the reason if something went wrong.
-- **Make a copy to share…**: a clean ZIP of the program to give to friends (see *Sharing the program*).
-- **Delete imported data…**: removes `data/` contents (database, your names, settings). The ZIP stays as it is.
+`start.bat` (Windows), `start.command` (Mac) or `start.sh` (Linux) starts a small local web server and opens
+`http://127.0.0.1:8765/` in your browser. Keep the window open while you use Unpacked; closing it (or *Setup & data →
+Stop Unpacked*) stops it. Starting it again while it runs just opens the browser again.
 
 What `start.bat` does:
 
-1. Finds Python (`py -3`, then `python`). If there is none, it offers to install Python 3.12 with `winget` and
-   asks first. Otherwise it points to python.org.
-2. Creates a private virtual environment in `.venv` on the first run. If the folder was copied from another PC,
-   the environment is rebuilt.
-3. Installs `requirements.txt`. The file is empty on purpose, so this step works offline and finishes instantly.
-4. Opens the launcher window (`app/launcher.py`, Tkinter, part of the standard library). The import and the
-   local server run as hidden child processes of that window.
+1. Uses the Python in `runtime\` if the download has one (the Windows release does). Otherwise it looks for an installed
+   Python 3.10+ (`py -3`, then `python`), and if there is none it offers to install Python 3.12 with `winget`, asking first.
+2. Runs `python -m app.server`. With nothing imported, the page opens on **Setup & data**.
 
-If Tkinter is missing, which happens only if it was unticked in the Python installer, `start.bat` falls back to the
-console version: it imports when needed, starts the server and opens the browser. You can also ask for the console
-version with `start.bat --console`. There, close the console window or press `Ctrl+C` to stop.
+The setup page lists the packages it finds on the Desktop, in Downloads, in Documents (including OneDrive) and in the
+folder above Unpacked, together with unzipped package folders. You can also paste a path. It checks there is enough
+disk space and warns if Unpacked sits in a folder that OneDrive, Dropbox or Google Drive syncs, because the imported
+copy of your messages would then be uploaded.
 
-The first import of a large package takes a few minutes. A package with hundreds of thousands of messages and
-millions of activity events takes a few minutes and produces a database of a few GB. Later starts are instant.
+The first import of a large package takes a few minutes. A package with hundreds of thousands of messages and millions of
+activity events produces a database of a few GB. The new database is built next to the old one
+(`data/discord.db.building`) and swapped in only when it is complete, so a failed or cancelled import leaves your
+earlier import as it was.
+
+### From a terminal
+
+```bat
+py -m app.server [--port 8765] [--no-browser]          :: the app
+py -m app.ingest [PACKAGE.zip | folder] [--force]       :: import in the console
+py -m app.demo [OUT.zip]                                :: write the made-up demo package
+py -m app.share [DEST.zip]                              :: a copy of the program for a friend (never your data)
+start.bat "D:\exports\package.zip"                      :: import that package first, then start
+```
 
 ### Sharing the program
 
-Use **Make a copy to share…** in the window, or `py -m app.share [DEST.zip]`. The copy is built from an allow-list
-(`app/*.py`, `static/`, the `.bat` files, the `.md` and `.txt` docs, `requirements.txt`), so it never contains
-`data/` with your messages or `.venv`. Do not zip this folder by hand once you have imported something. **`START HERE.txt`** is the short guide for the people you share it with.
-
-### Other ways to run
-
-```bat
-start.bat --console                  :: console version, no window
-start.bat "D:\exports\package.zip"   :: console version with a specific package
-reingest.bat                         :: rebuild the database from scratch
-reingest.bat "D:\new\package.zip"    :: import a newer package
-```
-
-From a terminal in this folder:
-
-```bat
-py -m app.ingest [PACKAGE.zip | extracted-folder] [--force] [--if-needed] [--yes]
-py -m app.server [--port 8765] [--no-browser]
-py -m app.launcher
-py -m app.share [DEST.zip]
-```
-
-### Re-importing a newer package
-
-Pick the new package in the window and click **Import this package**, or run `reingest.bat` with the new
-ZIP. The window shows when the imported data is older than the program, so you know to import again. The new database is built next to the old one
-(`data/discord.db.building`) and swapped in only when it is complete. If the import fails or is cancelled,
-the old data stays intact. Stop the running app before re-importing, because Windows can't replace a file that
-is in use.
-
----
+Use *Setup & data → Download a copy to share*, or `py -m app.share`. The copy is built from an allow-list
+(`app/*.py`, `static/`, the start scripts and the docs), so it never contains `data/` with your messages. Do not zip
+the folder by hand once you have imported something.
 
 ## What each view shows
 
@@ -197,11 +247,14 @@ A "Wrapped"-style recap for each calendar year. It covers:
 - voice hours, calls, streams, reactions and app opens, and your most-seen game
 - your first message of the year
 
-Your most-used reactions of the year are listed next to your words and emoji.
+Your most-used reactions of the year are listed next to your words and emoji. It works for every year in your
+package, whether or not Discord made you a Checkpoint. Numbers that need a log Discord left out of your package
+show "not in your package" instead of 0, and a card explains which setting caused it.
 
 **Download share card** saves a PNG summary. **Story cards** draws phone-sized cards (1080 × 1920): a cover, when you
-write, your words, emoji and reactions, and beyond messages. Each card can be downloaded separately. Conversation names
-are left off the cards unless you tick the box. Ticking it adds a "Who I talked to most" card.
+write, your words, emoji and reactions, and beyond messages. Each card can be downloaded separately. Three boxes
+decide what goes on them: names of people and chats (off by default; ticking it adds a "Who I talked to most" card),
+your top words (on; turn it off if they're private), and a small "Made offline with Unpacked" line (on).
 
 ### Activity
 These are Discord's event logs from `Activity/`. The folder tabs at the top switch between **All**, **Analytics**,
@@ -283,35 +336,51 @@ These come from what Discord puts in the package, not from the app.
 
 ## Troubleshooting
 
-- **"Python was not found"**: install Python 3.10 or newer from python.org and tick *Add python.exe to PATH*.
-  The Microsoft Store `python` placeholder doesn't count.
-- **The window doesn't open**: run `start.bat --console`. If `data\launcher-error.log` exists, it says why.
-- **The browser didn't open**: click **Open in browser**, or go to the address shown in the window, for example `http://127.0.0.1:8765/`.
+- **"Python was not found"**: use the Windows download from [Releases](../../releases/latest), which has Python inside,
+  or install Python 3.10+ from python.org and tick *Add python.exe to PATH*. The Microsoft Store `python` placeholder doesn't count.
+- **The browser didn't open**: open the address shown in the window, for example `http://127.0.0.1:8765/`.
   If port 8765 is busy, the next free port is used.
-- **"The database is in use"**: another copy of the viewer is still running (for example a console started with
-  `--console`). Close it and import again.
-- **Strange characters in the console**: the launchers switch the console to UTF-8. Run them with a
-  double-click rather than from an old `cmd` window that uses a different code page.
+- **"The database is in use"**: another program has `data\discord.db` open. Close other copies of Unpacked and import again.
+- **The import stopped**: *Show details* on the setup page has the log. Your earlier import, if any, is unchanged.
 
-## Project layout
+## Reporting problems
+
+Open an issue, but **never attach your package, your `data` folder, or screenshots that show your messages**.
+Describe what happened, or reproduce it with the demo data. Security problems: see [SECURITY.md](SECURITY.md).
+
+## For developers
 
 ```
-START HERE.txt             short guide for friends you share the program with
-start.bat / reingest.bat   start the launcher window / re-import from the console
+START HERE.txt             short guide for friends
+start.bat / .command / .sh start Unpacked (Windows / Mac / Linux)
 requirements.txt           intentionally empty: standard library only
 SCHEMA.md                  what every file in the data package contains
+CHANGELOG.md               what changed in each version
 app/
-  ingest.py                ZIP → SQLite (streaming, FTS5 index, rollups, progress bar)
   server.py                local JSON API + static files (127.0.0.1 only, read-only DB)
+  setup.py                 setup page backend: find packages, run the import, delete data, share copies
+  ingest.py                ZIP → SQLite (streaming, FTS5 index, rollups, progress)
+  demo.py                  the made-up demo package (also used by the tests)
   pkgreader.py             read a package from a ZIP or a folder, read-only
   event_labels.py          readable names and categories for event types
   textstats.py             word / emoji / phrase / link extraction
-  tz.py                    the time zones you sent from (offset timeline, Windows ICU or zoneinfo)
-  launcher.py              the start window: find a package, import it, open/stop the viewer
-  share.py                 build a clean copy of the program to share (allow-list, never data/)
-  common.py                paths, time parsing, snowflakes
+  tz.py                    the time zones you sent from (Windows ICU or zoneinfo)
+  share.py                 copies for friends and release downloads (allow-list, never data/)
+  common.py                paths, time parsing, snowflakes, versions
 static/                    the web app (plain HTML/CSS/JS, no third-party code)
-data/                      created on first run: discord.db, config.json, names.json (your own names; safe to delete to start over)
+tests/                     unit tests on the demo data; ui_check.py clicks through every page in headless Chrome/Edge
+data/                      created on first run: your imported data (never committed)
 ```
 
-Deleting `data/` removes everything the app has stored. The next `start.bat` imports again from the ZIP.
+```bat
+py -m unittest discover -s tests -t .      :: unit tests (demo data only)
+py tests\ui_check.py [--shots DIR]          :: every page in a headless browser
+py -m app.share --release python-3.x.y-embed-amd64.zip   :: dist\ release ZIPs + SHA256SUMS.txt
+```
+
+The database layout has its own version (`DB_SCHEMA` in `app/common.py`). Bump it only when an older database can't be
+served any more; other updates don't make people import again.
+
+## License
+
+MIT. See [LICENSE](LICENSE). "Discord" is a trademark of Discord Inc.; Unpacked is an independent project.

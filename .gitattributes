@@ -1,4 +1,7 @@
 # Windows batch files need CRLF line endings (labels and goto can break with LF)
 *.bat text eol=crlf
 *.txt text eol=crlf
+# shell scripts must keep LF or macOS/Linux can't run them
+*.sh text eol=lf
+*.command text eol=lf
 * text=auto

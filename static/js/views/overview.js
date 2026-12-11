@@ -83,7 +83,10 @@ export default {
         h('a.btn.small', { href: href('ads') }, 'Ad targeting'),
         h('a.btn.small', { href: href('overview', 'report') }, 'Parsing report')));
 
+    const noPersonal = (store.meta?.missing_logs || []).includes('modelling');
     content.replaceChildren(page(
+      noPersonal ? h('div.note', 'Your package has no personalisation logs, which is why Discord\'s own Checkpoint recap may have shown you nothing. ',
+        'Your messages are all here: ', h('a', { href: href('recap') }, 'see your year in review'), '.') : null,
       h('div.grid.c2', { style: { marginBottom: '14px', alignItems: 'start' } }, profile, extra),
       t1,
       asyncSlot(insights),

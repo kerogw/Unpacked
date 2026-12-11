@@ -1,6 +1,8 @@
-"""Local web server for the Discord Data Viewer (127.0.0.1 only, read-only database).
+"""Unpacked's local web server (127.0.0.1 only, read-only database).
 
 Run with:  py -m app.server [--port 8765] [--no-browser]
+
+Without an imported database it serves the setup page, which finds a data package and imports it.
 """
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ import csv
 import io
 import json
 import mimetypes
+import os
 import re
 import socket
 import sqlite3
@@ -25,8 +28,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from . import __version__
-from .common import DATA_DIR, DB_PATH, STATIC_DIR, snowflake_ms, utf8_console
+from . import __version__, setup
+from .common import APP_NAME, DATA_DIR, DB_PATH, REPO_URL, ROOT, STATIC_DIR, ro_uri, snowflake_ms, synced_folder, utf8_console
 from .event_labels import CATEGORIES
 from .textstats import prune, tokens
 from .tz import Clock
@@ -111,7 +114,9 @@ _local = threading.local()
 def db() -> sqlite3.Connection:
     con = getattr(_local, "con", None)
     if con is None:
-        con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, check_same_thread=False)
+        if setup.JOB.busy():
+            raise ApiError(503, "An import is running. The viewer opens again when it is done.")
+        con = sqlite3.connect(ro_uri(DB_PATH), uri=True, check_same_thread=False)
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA query_only = 1")
         con.execute("PRAGMA cache_size = -131072")
@@ -122,6 +127,13 @@ def db() -> sqlite3.Connection:
     return con
 
 
+def close_db():
+    """Close this thread's connection (after every request, so no handle outlives it)."""
+    con = _local.__dict__.pop("con", None)
+    if con is not None:
+        con.close()
+
+
 _clock: Clock | None = None
 _msg_tz: bool | None = None
 
@@ -130,7 +142,7 @@ def clock() -> Clock:
     """Offsets of the time zones you sent from (see app/tz.py); this PC's zone if unknown."""
     global _clock, _msg_tz
     if _clock is None:
-        con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+        con = sqlite3.connect(ro_uri(DB_PATH), uri=True)
         try:
             spans = con.execute("SELECT start_ts, off FROM tz_spans").fetchall()
         except sqlite3.Error:
@@ -237,6 +249,19 @@ class LRU:
 
 _blobs = LRU(512)
 _cache = LRU(256)
+
+
+def reset_caches():
+    """The imported data changed (new import, or deleted): forget everything read from the old database."""
+    global _clock, _msg_tz
+    _cache.clear()
+    _blobs.clear()
+    _clock, _msg_tz = None, None
+    Ctx.loaded = False
+    close_db()
+
+
+setup.on_data_changed = lambda: reset_caches()
 
 
 def blob_lines(blob_id: int) -> list[bytes]:
@@ -391,7 +416,65 @@ def api_names_set(body: dict):
     return {"ok": True, "names": names}
 
 
-POST_ROUTES = {"/api/names": api_names_set}
+def _setup_call(fn, *args):
+    try:
+        return fn(*args)
+    except setup.SetupError as e:
+        raise ApiError(400, str(e))
+
+
+def api_setup_status(q):
+    return setup.status()
+
+
+def api_setup_packages(q):
+    return {"packages": setup.scan_packages()}
+
+
+def api_setup_share(q):
+    name, body = setup.share_zip()
+    return FileResponse(name, body, "application/zip")
+
+
+def api_setup_inspect(body: dict):
+    return _setup_call(setup.inspect, str(body.get("path") or ""))
+
+
+def api_setup_import(body: dict):
+    path = _setup_call(setup.clean_path, str(body.get("path") or ""))
+    return _setup_call(setup.JOB.start, path)
+
+
+def api_setup_demo(body: dict):
+    return _setup_call(setup.start_demo)
+
+
+def api_setup_cancel(body: dict):
+    setup.JOB.cancel()
+    return {"ok": True}
+
+
+def api_setup_delete(body: dict):
+    if body.get("confirm") != "delete":
+        raise ApiError(400, "confirmation missing")
+    return _setup_call(setup.JOB.delete_data)
+
+
+def api_setup_stop(body: dict):
+    """Stop the program (the Stop button on the setup page)."""
+    setup.JOB.cancel()
+    httpd = Handler.httpd
+    if httpd is not None:
+        threading.Timer(0.3, httpd.shutdown).start()
+    return {"ok": True}
+
+
+POST_ROUTES = {"/api/names": api_names_set, "/api/setup/inspect": api_setup_inspect,
+               "/api/setup/import": api_setup_import, "/api/setup/demo": api_setup_demo,
+               "/api/setup/cancel": api_setup_cancel, "/api/setup/delete": api_setup_delete,
+               "/api/setup/stop": api_setup_stop}
+SETUP_ROUTES = {"/api/setup/status": api_setup_status, "/api/setup/packages": api_setup_packages,
+                "/api/setup/share": api_setup_share}
 
 
 # ---------------------------------------------------------------------------
@@ -506,6 +589,9 @@ def api_meta(q):
     pkg = json.loads(m.get("package", "{}"))
     return {
         "app_version": __version__,
+        "app": {"name": APP_NAME, "version": __version__, "repo": REPO_URL},
+        "demo": bool(setup.db_state().get("demo")),
+        "missing_logs": missing_logs(),
         "package": pkg,
         "package_name": m.get("package_name"),
         "ingested_at": int(m.get("ingested_at", 0)),
@@ -525,6 +611,12 @@ def api_meta(q):
                "matched": int(m.get("tz_matched") or 0),
                "spans": [[s, o] for s, o in zip(clock().starts, clock().offs)]},
     }
+
+
+def missing_logs() -> list[str]:
+    """Opt-out Activity folders (analytics, modelling) that this package doesn't have."""
+    Ctx.load()
+    return [s["name"] for s in Ctx.sources.values() if s["name"] in ("analytics", "modelling") and not s["present"]]
 
 
 def load_doc(path, default=None):
@@ -2556,7 +2648,16 @@ def api_recap(q):
                       FROM games WHERE dup = 0 AND ts >= ? AND ts < ? GROUP BY g ORDER BY days DESC LIMIT 1""", (lo, hi))
         first = one(f"SELECT id, channel_id, ts, {mt()}content FROM messages WHERE {R} AND length > 0 ORDER BY ts, id LIMIT 1", ra)
         busiest = max(days, key=lambda r: r["n"]) if days else None
+        # which activity numbers the package can answer at all (0 vs "not in your package")
+        has = lambda *names: any(n in Ctx.type_by_name for n in names)
+        available = {"app_opens": has("app_opened"), "sessions": has("session_start"), "reactions": has("add_reaction"),
+                     "calls": has("start_call"), "streams": has("video_stream_started"),
+                     "voice_hours": has("leave_voice_channel"), "spotify": has("spotify_listen_along_started"),
+                     "edits": has("message_edited"), "deletes": has("message_deleted"),
+                     "top_game": bool(scalar("SELECT 1 FROM games LIMIT 1", (), 0))}
         return {
+            "missing_logs": missing_logs(),
+            "available": available,
             "year": year,
             "messages": {**s, "active_days": len(days), "per_active_day": round(s["n"] / len(days), 1) if days else 0},
             "streak": {"days": best_len, "start": str(bs) if bs else None, "end": str(be) if be else None},
@@ -2581,6 +2682,7 @@ def api_recap(q):
 
 
 ROUTES = {
+    **SETUP_ROUTES,
     "/api/meta": api_meta,
     "/api/overview": api_overview,
     "/api/report": api_report,
@@ -2670,9 +2772,10 @@ def pick_table(payload, name):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "DiscordDataViewer/" + __version__
+    server_version = APP_NAME + "/" + __version__
     sys_version = ""
     allowed_hosts: set = set()
+    httpd = None
 
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
@@ -2696,7 +2799,19 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        """Only for small local settings (your own names). Same-origin JSON only, so no other site can post here."""
+        try:
+            self._post()
+        finally:
+            close_db()
+
+    def do_GET(self):
+        try:
+            self._get()
+        finally:
+            close_db()
+
+    def _post(self):
+        """Local settings and setup actions. Same-origin JSON only, so no other site can post here."""
         host = (self.headers.get("Host") or "").lower()
         origin = (self.headers.get("Origin") or "").lower()
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
@@ -2718,8 +2833,24 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": str(ex)}, ex.status)
         except ValueError:
             self.send_json({"error": "invalid JSON"}, 400)
+        except Exception as ex:  # report, never crash the server
+            traceback.print_exc()
+            self.send_json({"error": f"{type(ex).__name__}: {ex}"}, 500)
 
-    def do_GET(self):
+    def data_gate(self) -> bool:
+        """True (and an answer sent) when there is no usable database to read right now."""
+        if setup.JOB.busy():
+            self.send_json({"error": "An import is running. The viewer opens again when it is done.", "setup": True}, 503)
+            return True
+        st = setup.db_state()["state"]
+        if st != "ready":
+            msg = {"none": "Nothing is imported yet.", "outdated": "This version needs to import your package again.",
+                   "broken": "The imported data can't be read. Import your package again."}.get(st, "Not ready.")
+            self.send_json({"error": msg, "setup": True}, 409)
+            return True
+        return False
+
+    def _get(self):
         host = (self.headers.get("Host") or "").lower()
         if host not in self.allowed_hosts:
             body = b"Forbidden host"
@@ -2734,6 +2865,8 @@ class Handler(BaseHTTPRequestHandler):
                 fn = ROUTES.get(path)
                 if fn is None:
                     raise ApiError(404, "unknown endpoint")
+                if path not in SETUP_ROUTES and self.data_gate():
+                    return
                 payload = fn(q)
                 if isinstance(payload, FileResponse):
                     self._headers(200, payload.mime, len(payload.body), {
@@ -2749,7 +2882,8 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self.send_json(payload)
             elif path.startswith("/media/"):
-                self.serve_media(path[len("/media/"):])
+                if not self.data_gate():
+                    self.serve_media(path[len("/media/"):])
             else:
                 self.serve_static(path)
         except ApiError as ex:
@@ -2799,23 +2933,74 @@ def free_port(preferred: int) -> int:
     raise RuntimeError("no free port")
 
 
+LOCK_PATH = DATA_DIR / "server.lock"
+INFO_PATH = DATA_DIR / "server.json"
+
+
+def single_instance():
+    """Hold data/server.lock while running. Returns the open lock file, or None if another copy runs."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    fh = open(LOCK_PATH, "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return None
+    return fh
+
+
+def running_url() -> str | None:
+    """Address of the copy that is already running, if it is answering."""
+    try:
+        url = json.loads(INFO_PATH.read_text(encoding="utf-8"))["url"]
+    except Exception:
+        return None
+    if not re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}/", url or ""):
+        return None
+    try:
+        import urllib.request
+        with urllib.request.urlopen(url + "api/setup/status", timeout=2) as r:
+            return url if r.status == 200 else None
+    except Exception:
+        return None
+
+
 def main(argv=None):
     utf8_console()
-    ap = argparse.ArgumentParser(description="Serve the Discord Data Viewer on 127.0.0.1")
+    ap = argparse.ArgumentParser(description=f"Serve {APP_NAME} on 127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
-    if not DB_PATH.exists():
-        print("  No database yet. Run the ingest first (start.bat does this for you).")
-        return 2
-    Ctx.load()
+    lock = single_instance()
+    if lock is None:
+        url = running_url()
+        if url:
+            print(f"\n  {APP_NAME} is already running at {url} . Opening it in your browser.")
+            if not args.no_browser:
+                webbrowser.open(url)
+            return 0
+        print(f"\n  Another copy of {APP_NAME} is starting or still closing. Wait a moment and try again.")
+        return 1
     port = free_port(args.port)
     Handler.allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.daemon_threads = True
+    Handler.httpd = httpd
     url = f"http://127.0.0.1:{port}/"
-    print(f"\n  Discord Data Viewer is running at {url}")
-    print("  Only this computer can reach it. Close this window (or press Ctrl+C) to stop.\n")
+    INFO_PATH.write_text(json.dumps({"url": url, "pid": os.getpid()}), encoding="utf-8")
+    print(f"\n  {APP_NAME} {__version__} is running at {url}")
+    print("  It is not a website: only this computer can open it, and nothing is sent anywhere.")
+    print("  Keep this window open while you use it. Close it (or press Ctrl+C) to stop.\n")
+    cloud = synced_folder(ROOT)
+    if cloud:
+        print(f"  WARNING: this program is in a {cloud} folder, so your imported messages would be uploaded to\n"
+              f"  {cloud}. Move the {ROOT.name} folder somewhere that isn't synced (for example C:\\{APP_NAME}).\n")
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
@@ -2823,7 +3008,14 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
+        setup.JOB.cancel()
         httpd.server_close()
+        try:
+            INFO_PATH.unlink()
+        except OSError:
+            pass
+        lock.close()
+    print(f"  {APP_NAME} stopped.")
     return 0
 
 

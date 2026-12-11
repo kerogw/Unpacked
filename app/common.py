@@ -7,6 +7,12 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+APP_NAME = "Unpacked"
+REPO_URL = "https://github.com/kerogw/unpacked"
+# Bump only when the database layout changes in a way older databases can't serve. An app update
+# that keeps the layout doesn't force a re-import.
+DB_SCHEMA = 1
+
 ROOT = Path(__file__).resolve().parent.parent
 # DDV_DATA_DIR lets tests use another folder; normally everything lives in data/ next to the program.
 DATA_DIR = Path(os.environ["DDV_DATA_DIR"]) if os.environ.get("DDV_DATA_DIR") else ROOT / "data"
@@ -16,6 +22,48 @@ CONFIG_PATH = DATA_DIR / "config.json"
 STATIC_DIR = ROOT / "static"
 
 DISCORD_EPOCH_MS = 1420070400000
+DEMO_NAME = "unpacked-demo-package.zip"
+
+
+def ro_uri(path: Path) -> str:
+    """Read-only SQLite URI. as_uri() escapes '#', '%' and spaces, which a plain 'file:' string would not."""
+    return path.resolve().as_uri() + "?mode=ro"
+
+
+def db_schema(meta: dict) -> int:
+    """Layout version of a database from its meta table. 1.1.x databases predate the key and are layout 1."""
+    try:
+        return int(meta["db_schema"])
+    except (KeyError, TypeError, ValueError):
+        return 1 if str(meta.get("app_version") or "").startswith("1.1.") else 0
+
+
+def synced_folder(path: Path) -> str | None:
+    """Name of the cloud-sync service whose folder holds `path` (OneDrive, Dropbox, ...), else None.
+
+    The imported database is a full copy of your messages; inside a synced folder it would be uploaded.
+    """
+    try:
+        p = path.resolve()
+    except OSError:
+        p = path
+    roots = []
+    for var in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+        if os.environ.get(var):
+            roots.append(("OneDrive", Path(os.environ[var])))
+    for root_name, root in roots:
+        try:
+            if p == root.resolve() or root.resolve() in p.parents:
+                return root_name
+        except OSError:
+            pass
+    for part in p.parts:
+        low = part.lower()
+        if low.startswith("onedrive"):
+            return "OneDrive"
+        if low in ("dropbox", "google drive", "googledrive", "my drive", "icloud drive", "iclouddrive"):
+            return part
+    return None
 
 # Activity folders in a fixed order, with stable ids used in the database.
 ACTIVITY_SOURCES = [

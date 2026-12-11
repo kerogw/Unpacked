@@ -1,35 +1,45 @@
-DISCORD DATA VIEWER
-===================
+UNPACKED
+========
 
 See what is in the data package Discord sends you: all your messages
-(searchable), stats, a year-in-review, what Discord logged about your
-activity, and more. It runs only on your own computer. Nothing is uploaded.
+(searchable), stats, a year in review, what Discord logged about your
+activity, and more. It runs only on your own computer. Nothing is
+uploaded, and it never asks for your Discord login.
+
+Unpacked is not made by or affiliated with Discord.
 
 
 WHAT YOU NEED
 -------------
-- Windows 10 or 11.
-- Python 3.10 or newer (free). If you don't have it, start.bat offers to
-  install it for you. Or get it from https://www.python.org/downloads/ and
-  tick "Add python.exe to PATH" in the installer.
-- Your Discord data package (see below).
+- Windows 10 or 11. (Mac and Linux work too, with Python 3.10 or newer:
+  see "MAC AND LINUX" below.)
+- Your Discord data package (see "HOW TO GET YOUR DISCORD DATA").
+  No package yet? You can try Unpacked with made-up demo data first.
+
+The Windows download from the Releases page has Python inside, so it
+needs nothing else. If you got the program some other way and Python is
+missing, start.bat offers to install it.
 
 
-HOW TO START
-------------
-1. Unzip this folder first (right-click the ZIP > Extract All).
+HOW TO START (WINDOWS)
+----------------------
+1. Unzip the download first (right-click the ZIP > Extract All).
    It does not work from inside the ZIP.
+   Don't unzip it into a OneDrive, Dropbox or Google Drive folder: the
+   imported copy of your messages would be uploaded there. Your
+   Downloads folder or C:\Unpacked are fine.
 2. Double-click start.bat.
-   - The first start takes a few seconds longer while it sets itself up.
    - If Windows shows a blue "Windows protected your PC" box, click
      "More info" and then "Run anyway". It appears for any downloaded
-     script. Only do this if you got the program from someone you trust.
-3. A window opens. It looks for your package on your Desktop and in
-   Downloads. Click Import, wait a few minutes, and the viewer opens in
-   your web browser.
+     script. Only do this if you got the program from the official page
+     (github.com/kerogw/unpacked) or from someone you trust.
+3. A black window opens, and then a page in your web browser. That page
+   is not a website: it is Unpacked running on your computer.
+4. The page looks for your package on your Desktop and in Downloads.
+   Click Import, wait a few minutes, and the viewer opens by itself.
 
-Keep the small window open while you use the viewer. Closing it stops
-the viewer. Next time, just double-click start.bat and click Open viewer.
+Keep the black window open while you use Unpacked. Closing it stops
+Unpacked. Next time, just double-click start.bat again.
 
 
 HOW TO GET YOUR DISCORD DATA
@@ -40,29 +50,56 @@ HOW TO GET YOUR DISCORD DATA
 3. If you can choose what to include, pick at least Messages.
    Activity and Account give you more pages, but a bigger download.
 4. Discord e-mails you a download link, usually within a few days
-   (it can take up to 30). Download it before the link expires.
+   (Discord says it can take up to 30). Download it before the link
+   expires.
 5. Save package.zip on your Desktop or in Downloads. No need to unzip it.
 
-The "How do I get my data?" link in the window shows these steps too.
+While you wait, click "Try the demo" on the setup page.
+
+
+DISCORD'S CHECKPOINT SHOWED YOU NOTHING?
+----------------------------------------
+Discord only makes its yearly Checkpoint recap if "Use data to
+personalize my Discord experience" was on. Your messages are in your
+data package either way, so Unpacked's Year in review works for every
+year you have messages, whatever your settings were. Some activity
+numbers (like hours in voice) depend on which logs Discord kept; the
+page tells you which ones are missing and why.
 
 
 YOUR PRIVACY
 ------------
 - Your package is only read. It is never changed, moved or uploaded.
 - The imported copy lives in the "data" folder inside this program's
-  folder. "Delete imported data..." in the window removes it.
+  folder. "Delete imported data" on the Setup & data page removes it.
+- Nothing is sent anywhere: the page blocks every connection except to
+  your own computer. Attachments are links to Discord's servers and
+  load only if you click one.
 - E-mail, phone, IP addresses and similar details are blurred on screen.
   Click one to show it.
-- Want to pass the program on? Use "Make a copy to share..." in the
-  window. That copy contains the program only, never your data.
-  Do NOT just zip up this folder once you have imported something:
+- Share pictures from Year in review leave out names of people and chats
+  unless you tick the box. Check what is on a picture before you post it.
+- Want to pass the program on? Use "Download a copy to share" on the
+  Setup & data page. That copy contains the program only, never your
+  data. Do NOT just zip up this folder once you have imported something:
   the "data" folder would contain all your messages.
+
+
+MAC AND LINUX
+-------------
+You need Python 3.10 or newer (python.org). Then:
+- Mac: double-click start.command. The first time, macOS may refuse to
+  open it: right-click it, choose Open, then Open again.
+- Linux: run ./start.sh in a terminal.
 
 
 IF SOMETHING GOES WRONG
 -----------------------
-- "Python was not found": install Python (see above), then start again.
-- The window does not open: run start.bat with --console from a
-  command prompt instead, or ask whoever gave you the program.
-- The import stops with an error: click "Show details" in the window
-  to see why. Your earlier import, if any, is kept as it was.
+- "Python was not found": use the Windows download from the Releases
+  page (it has Python inside), or install Python and start again.
+- The browser page doesn't open: look in the black window for the
+  address (like http://127.0.0.1:8765/) and type it into your browser.
+- The import stops with an error: click "Show details" on the page to
+  see why. Your earlier import, if any, is kept as it was.
+- Asking for help? Never post your package, the data folder or
+  screenshots with your messages. Describe the problem in words.

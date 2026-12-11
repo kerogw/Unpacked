@@ -25,13 +25,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import __version__
-from .common import (ACTIVITY_SOURCES, BUILD_PATH, DATA_DIR, DB_PATH, ROOT, load_config,
-                     parse_time_ms, save_config, snowflake_ms, utf8_console)
+from .common import (ACTIVITY_SOURCES, APP_NAME, BUILD_PATH, DATA_DIR, DB_PATH, DB_SCHEMA, ROOT, db_schema,
+                     load_config, parse_time_ms, ro_uri, save_config, snowflake_ms, utf8_console)
 from .event_labels import describe
 from .pkgreader import Package, find_packages
 from .textstats import extract_urls, prune, tokens
 from .tz import Clock, ZoneOffsets, build_spans, zone_rules
 
+# Discord's README spells the opt-out folder "Modelling"; accept the US spelling too.
+FOLDER_ALIASES = {"modeling": "modelling"}
 BLOCK = 256           # raw event lines per compressed blob
 BATCH = 50_000        # rows per executemany
 FP_KEYS = ("ip", "city", "region_code", "country_code", "time_zone", "isp", "os", "os_version",
@@ -151,7 +153,7 @@ class Progress:
         self.label = ""
         self.extra = ""
         self.tty = sys.stdout.isatty()
-        self.gui = os.environ.get("DDV_GUI") == "1"  # the launcher window reads these lines
+        self.gui = os.environ.get("DDV_GUI") == "1"  # the setup page (app/setup.py) reads these lines
 
     def advance(self, n: int, label: str | None = None, extra: str | None = None, force=False):
         self.done += n
@@ -742,6 +744,7 @@ class Ingest:
                 continue
             parts = e.path.split("/")
             folder = parts[1].lower() if len(parts) >= 3 else "activity"
+            folder = FOLDER_ALIASES.get(folder, folder)
             files_by_src[folder].append(e)
         src_ids = {name: sid for sid, name, _ in ACTIVITY_SOURCES}
         labels = {name: label for _, name, label in ACTIVITY_SOURCES}
@@ -1085,7 +1088,7 @@ def build(pkg_path: Path) -> None:
             p.unlink()
     pkg = Package(pkg_path)
     sig = pkg.signature()
-    print(f"\n  Discord Data Viewer \u00b7 ingest")
+    print(f"\n  {APP_NAME} \u00b7 import")
     print(f"  Package : {sig['path']}  ({fmt_bytes(sig['size'])}, read-only)")
     print(f"  Output  : {DB_PATH}\n")
     t0 = time.time()
@@ -1122,6 +1125,7 @@ def build(pkg_path: Path) -> None:
         n_events = con.execute("SELECT COUNT(*) FROM events").fetchone()[0]
         meta = {
             "app_version": __version__,
+            "db_schema": str(DB_SCHEMA),
             "package": json.dumps(sig),
             "package_name": Path(sig["path"]).name,
             "ingested_at": str(int(time.time() * 1000)),
@@ -1150,15 +1154,22 @@ def build(pkg_path: Path) -> None:
     con.close()
     pkg.close()
     # swap the finished database into place
-    try:
-        for suffix in ("", "-wal", "-shm"):
-            old = Path(str(DB_PATH) + suffix)
-            if suffix and old.exists():
-                old.unlink()
-        os.replace(BUILD_PATH, DB_PATH)
-    except PermissionError:
-        print("\n  ERROR: data\\discord.db is in use. Close the viewer and run the import again.")
-        sys.exit(3)
+    # (a viewer that is still closing its last read can hold the old file for a moment: retry briefly)
+    for attempt in range(20):
+        try:
+            for suffix in ("-wal", "-shm"):
+                old = Path(str(DB_PATH) + suffix)
+                if old.exists():
+                    old.unlink()
+            os.replace(BUILD_PATH, DB_PATH)
+            break
+        except PermissionError:
+            if attempt == 19:
+                print("\n  ERROR: data\\discord.db is in use by another program. Close other copies of "
+                      f"{APP_NAME} and import again.")
+                BUILD_PATH.unlink(missing_ok=True)
+                sys.exit(3)
+            time.sleep(0.5)
     cfg = load_config()
     cfg["package_path"] = sig["path"]
     save_config(cfg)
@@ -1180,14 +1191,13 @@ def current_signature() -> dict | None:
     if not DB_PATH.exists():
         return None
     try:
-        con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
-        row = con.execute("SELECT value FROM meta WHERE key='package'").fetchone()
-        ver = con.execute("SELECT value FROM meta WHERE key='app_version'").fetchone()
+        con = sqlite3.connect(ro_uri(DB_PATH), uri=True)
+        meta = dict(con.execute("SELECT key, value FROM meta").fetchall())
         con.close()
-        if not row:
+        if not meta.get("package"):
             return None
-        sig = json.loads(row[0])
-        sig["app_version"] = ver[0] if ver else None
+        sig = json.loads(meta["package"])
+        sig["db_schema"] = db_schema(meta)
         return sig
     except Exception:
         return None
@@ -1225,19 +1235,19 @@ def main(argv=None):
             print(f"  Package not found: {args.package}")
         else:
             print("  No Discord data package found. Put package.zip on your Desktop or in Downloads,\n"
-                  "  or start start.bat and pick it with Browse.")
+                  "  or give its path: py -m app.ingest \"D:\\path\\to\\package.zip\"")
         return 2 if not DB_PATH.exists() else 0
     if args.if_needed and not args.force:
         cur = current_signature()
         if cur is not None:
             new = Package(pkg).signature()
             same = (cur.get("path") == new["path"] and cur.get("size") == new["size"]
-                    and cur.get("mtime") == new["mtime"] and cur.get("app_version") == __version__)
+                    and cur.get("mtime") == new["mtime"] and cur.get("db_schema") == DB_SCHEMA)
             if same:
                 print("  Database is up to date.")
                 return 0
-            if cur.get("app_version") != __version__:
-                reason = "the viewer was updated"
+            if cur.get("db_schema") != DB_SCHEMA:
+                reason = "this version stores your data differently"
             else:
                 reason = f"a different/newer package was found:\n     {new['path']}"
             print(f"  The database needs rebuilding because {reason}")

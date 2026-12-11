@@ -30,7 +30,7 @@ export function setParams(route, changes, replace = false) {
 export function setHead(title, sub, ...tools) {
   const head = $('#main-head');
   head.replaceChildren(h('h1', title || ''), sub ? h('span.sub', sub) : null, h('span.spacer'), ...tools.flat().filter(Boolean));
-  document.title = (title ? title + ' · ' : '') + 'Discord Data Viewer';
+  document.title = (title ? title + ' · ' : '') + 'Unpacked';
 }
 
 // ---- drawer ------------------------------------------------------------------------------

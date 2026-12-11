@@ -1,0 +1,56 @@
+name: Something doesn't work
+description: An error, a crash, or a page that shows something wrong.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public. Never attach your data package, your `data` folder, logs that show names,
+        or screenshots of your messages or account.** Describe what you see instead.
+        If you can, check whether the same thing happens with the demo data (*Setup & data → Try the demo*).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Unpacked version
+      description: Shown under the title of *Setup & data*, for example 1.2.0.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 10
+        - Windows 11
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Does it happen with the demo data?
+      options:
+        - "Yes"
+        - "No, only with my own package"
+        - I didn't try
+  - type: textarea
+    id: error
+    attributes:
+      label: Error text
+      description: Copy the error message only. Remove any names, paths with your user name, or message text first.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I didn't attach my package, my data folder, or screenshots or logs that show personal information.
+          required: true

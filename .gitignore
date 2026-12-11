@@ -7,11 +7,16 @@ data/
 *.building
 names.json
 config.json
+server.lock
+server.json
 launcher.lock
 launcher-error.log
 
-# Discord data packages and share copies
+# Discord data packages, share copies and release builds
 *.zip
+dist/
+# the Python bundled into Windows release downloads (built by `py -m app.share --release`)
+runtime/
 
 # Python
 .venv/

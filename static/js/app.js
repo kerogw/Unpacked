@@ -10,9 +10,10 @@ import activity from './views/activity.js';
 import servers from './views/servers.js';
 import ads from './views/ads.js';
 import account from './views/account.js';
+import setup from './views/setup.js';
 
 const VIEWS = [overview, messages, recap, activity, servers, ads, account];
-const byId = Object.fromEntries(VIEWS.map(v => [v.id, v]));
+const byId = Object.fromEntries([...VIEWS, setup].map(v => [v.id, v]));
 
 const svg = paths => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -22,7 +23,8 @@ const svg = paths => {
   return s;
 };
 const ICONS = {
-  logo: '<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12v6c0 1.4 3.1 2.6 7 2.6 1 0 2-.1 2.8-.2"/><circle cx="18" cy="18" r="2.6"/><path d="M20 20l2 2"/>',
+  logo: '<path d="M3.5 9.5L12 13l8.5-3.5"/><path d="M3.5 9.5V18L12 21.5l8.5-3.5V9.5"/><path d="M12 13v8.5"/><path d="M3.5 9.5L1.5 6 10 2.5 12 6"/><path d="M20.5 9.5l2-3.5L14 2.5 12 6"/>',
+  setup: '<path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/>',
   overview: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   messages: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   recap: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/>',
@@ -45,8 +47,15 @@ function buildRail() {
     b.addEventListener('mouseleave', () => tip.classList.add('hidden'));
     return b;
   };
-  rail.append(btn('overview', 'Discord Data Viewer', ICONS.logo, '.rail-logo'), h('div.rail-sep'));
+  rail.append(btn('overview', 'Unpacked – overview', ICONS.logo, '.rail-logo'), h('div.rail-sep'));
   for (const v of VIEWS.slice(1)) rail.append(btn(v.id, v.label, ICONS[v.id] || ICONS.overview));
+  rail.append(h('div.rail-grow'), btn('setup', 'Setup & data: import, demo, share, delete', ICONS.setup, '.rail-setup'));
+}
+
+function demoBanner() {
+  if (!store.meta?.demo) return;
+  $('#main').prepend(h('div.demo-banner', h('b', 'Demo data. '), 'Everything here is made up. ',
+    h('a', { href: '#/setup' }, 'Import your own package'), ' when it arrives.'));
 }
 
 function buildFoot() {
@@ -61,6 +70,7 @@ async function route() {
   closeDrawer();
   hideTip();
   const r = parseHash();
+  if (document.body.classList.contains('setup-only') && r.section !== 'setup') { location.replace('#/setup'); return; }
   const view = byId[r.section] || overview;
   if (!byId[r.section]) r.section = 'overview';
   document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.id === view.id));
@@ -116,15 +126,31 @@ async function start() {
     const t = e.target;
     if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !(t.closest && t.closest('input, textarea, select, [contenteditable]'))) toggleFocus();
   });
+  let status;
+  try {
+    status = await api('setup/status');
+  } catch (err) {
+    $('#content').replaceChildren(page(errorBox(err), h('p.muted', 'Is Unpacked still running? Start it again with start.bat (start.command on a Mac).')));
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  if (!status.ready) {
+    // nothing usable imported yet (or an import is running): only the setup page
+    document.body.classList.add('setup-only');
+    $('#side-foot').replaceChildren(h('div.who', h('b', status.app.name), h('span', 'Offline · local data only')));
+    location.replace('#/setup');
+    route();
+    return;
+  }
   try {
     [store.meta, store.overview] = await Promise.all([api('meta'), api('overview')]);
     setClock(store.meta.tz);
   } catch (err) {
-    $('#content').replaceChildren(page(errorBox(err), h('p.muted', 'Is the viewer still running? Open it again from the Discord Data Viewer window (or start.bat).')));
+    $('#content').replaceChildren(page(errorBox(err), h('p.muted', 'Is Unpacked still running? Start it again with start.bat (start.command on a Mac).')));
     return;
   }
   buildFoot();
-  window.addEventListener('hashchange', route);
+  demoBanner();
   if (!location.hash) location.replace('#/overview');
   route();
 }
