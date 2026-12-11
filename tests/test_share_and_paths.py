@@ -51,6 +51,10 @@ class Paths(unittest.TestCase):
             os.environ.pop("OneDrive", None)
             self.assertEqual(synced_folder(Path.home() / "Dropbox" / "Unpacked"), "Dropbox")
             self.assertIsNone(synced_folder(Path.home() / "Programs" / "Unpacked"))
+            lib = Path.home() / "Library"  # macOS
+            self.assertEqual(synced_folder(lib / "CloudStorage" / "Dropbox-Personal" / "Unpacked"), "Dropbox")
+            self.assertEqual(synced_folder(lib / "CloudStorage" / "GoogleDrive-x" / "My Drive" / "Unpacked"), "Google Drive")
+            self.assertEqual(synced_folder(lib / "Mobile Documents" / "com~apple~CloudDocs" / "Unpacked"), "iCloud Drive")
 
     def test_db_schema(self):
         self.assertEqual(db_schema({"db_schema": "1"}), 1)

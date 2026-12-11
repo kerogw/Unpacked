@@ -155,7 +155,9 @@ async function render(route, { content }) {
 
   if (st.cloud) {
     parts.push(note(`This program is in a ${st.cloud} folder. The imported copy of your messages would be uploaded to ${st.cloud}. `
-      + `Close ${st.app.name}, move the whole ${st.app.name} folder somewhere ${st.cloud} doesn't sync (for example C:\\${st.app.name}), and start it again from there.`, true));
+      + `Close ${st.app.name}, move the whole ${st.app.name} folder somewhere ${st.cloud} doesn't sync `
+      + (st.platform === 'win32' ? `(for example C:\\${st.app.name})` : `(for example a new folder in your home folder)`)
+      + `, and start it again from there.`, true));
   }
 
   if (st.job.running) {

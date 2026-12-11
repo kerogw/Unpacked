@@ -57,12 +57,17 @@ def synced_folder(path: Path) -> str | None:
                 return root_name
         except OSError:
             pass
+    # folder names on Windows, plus macOS's ~/Library/CloudStorage/<Service>-<account> and iCloud's Mobile Documents
     for part in p.parts:
         low = part.lower()
         if low.startswith("onedrive"):
             return "OneDrive"
-        if low in ("dropbox", "google drive", "googledrive", "my drive", "icloud drive", "iclouddrive"):
-            return part
+        if low.startswith("dropbox"):
+            return "Dropbox"
+        if low.startswith("googledrive") or low in ("google drive", "my drive"):
+            return "Google Drive"
+        if low in ("icloud drive", "iclouddrive", "mobile documents", "com~apple~clouddocs"):
+            return "iCloud Drive"
     return None
 
 # Activity folders in a fixed order, with stable ids used in the database.
@@ -124,6 +129,8 @@ def parse_time_ms(value) -> int | None:
         return None
     if s.endswith(" UTC"):
         s = s[:-4]
+    if s[-1:] in ("Z", "z"):
+        s = s[:-1] + "+00:00"  # fromisoformat reads "Z" only from Python 3.11 on
     try:
         d = _fromiso(s)
     except ValueError:

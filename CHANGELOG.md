@@ -22,8 +22,9 @@ The project is now called **Unpacked**. Databases imported with 1.1 keep working
 **Other**
 - Packages whose activity folder is spelled `modeling` are read like `modelling`.
 - Works from folders whose path contains `#`.
+- Python 3.10: activity times are read correctly. Before, every activity event lost its time on 3.10.
 - The database layout has its own version number, separate from the app's.
-- Tests: unit tests on the demo data and a headless-browser check of every page.
+- Tests: unit tests on the demo data, run on Windows, macOS and Linux for every change, and a headless-browser check of every page.
 
 ## 1.1.0
 

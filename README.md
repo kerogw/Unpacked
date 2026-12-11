@@ -61,6 +61,8 @@ You don't have to take this page's word for any of it:
    connects to Discord. The only link to Discord's servers is an attachment you click yourself.
 5. **The server only listens on `127.0.0.1`**, rejects requests from other websites, and opens your data read-only.
    See [SECURITY.md](SECURITY.md).
+6. **The tests run in public.** For every change, GitHub runs them on Windows, macOS and Linux with made-up demo data
+   ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)); the results are in the *Actions* tab.
 
 ## FAQ
 
@@ -369,6 +371,7 @@ app/
   common.py                paths, time parsing, snowflakes, versions
 static/                    the web app (plain HTML/CSS/JS, no third-party code)
 tests/                     unit tests on the demo data; ui_check.py clicks through every page in headless Chrome/Edge
+.github/                   issue templates and the test workflow (Windows, macOS, Linux)
 data/                      created on first run: your imported data (never committed)
 ```
 

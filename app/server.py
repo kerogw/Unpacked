@@ -1105,7 +1105,8 @@ def api_messages_heatmap(q):
 def heatmap_payload(data, label):
     grid = [[0] * 24 for _ in range(7)]
     for r in data:
-        grid[r["dow"]][r["hour"]] = r["n"]
+        if r["dow"] is not None and r["hour"] is not None:  # rows without a time can't be placed
+            grid[r["dow"]][r["hour"]] += r["n"]
     # Monday-first rows
     order = [1, 2, 3, 4, 5, 6, 0]
     names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]

@@ -1,0 +1,54 @@
+# Runs the tests on Windows, macOS and Linux for every change. They use only the made-up demo package.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python -X utf8 -W error::ResourceWarning -m unittest discover -s tests -t . -v
+
+      - name: start.sh, demo import, search, stop
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          DDV_DATA_DIR: ${{ runner.temp }}/data
+          BROWSER: "true"  # the server "opens the browser" with the true command
+        run: |
+          ./start.sh > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do [ -s "$DDV_DATA_DIR/server.json" ] && break; sleep 1; done
+          base=$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["DDV_DATA_DIR"], "server.json")))["url"].rstrip("/"))')
+          post() { curl -sSf -X POST -H 'Content-Type: application/json' -H "Origin: $base" -d '{}' "$base/api/setup/$1"; echo; }
+          post demo
+          for i in $(seq 1 180); do
+            curl -sSf "$base/api/setup/status" | python -c 'import json,sys; s=json.load(sys.stdin); sys.exit(0 if s["ready"] else 1)' && break
+            sleep 1
+          done
+          curl -sSf "$base/api/setup/status" | python -c 'import json,sys; s=json.load(sys.stdin); print(s["db"]); assert s["ready"], s["job"]'
+          curl -sSf "$base/api/messages/search?q=starforge" | python -c 'import json,sys; r=json.load(sys.stdin); n=r.get("total"); print("search hits:", n); assert n'
+          curl -sSf "$base/api/recap?year=2025" > /dev/null
+          post stop
+          wait
+          cat "$RUNNER_TEMP/server.log"
