@@ -137,7 +137,7 @@ def build_release(embed_zip: Path, out_dir: Path | None = None) -> dict:
     sums = []
     for p in (win, src):
         sums.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}")
-    (out_dir / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    (out_dir / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")  # LF, so sha256sum -c works on Mac/Linux
     return {"windows": str(win), "windows_files": n_win, "source": str(src), "source_files": n_src,
             "sha256": sums}
 
